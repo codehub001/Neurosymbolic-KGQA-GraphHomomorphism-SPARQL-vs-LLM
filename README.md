@@ -52,11 +52,39 @@ $$\langle KG, q_{\text{SPARQL}} \rangle \xrightarrow{\text{SPARQL QA Tools}} \te
 
 ---
 
-## 🧠 Theoretical Foundation: Why SPARQL Is Fundamentally Symbolic
+## 🧠 Theoretical Foundation: Formal SPARQL Semantics vs. Autoregressive Inference
 
-A Basic Graph Pattern (BGP) in SPARQL is a conjunction of triple patterns $(s, p, o) \in (\mathcal{V} \cup \mathcal{I}) \times (\mathcal{V} \cup \mathcal{I}) \times (\mathcal{V} \cup \mathcal{I} \cup \mathcal{L})$. Evaluating it over an RDF graph $G$ is **graph homomorphism matching**—finding every variable substitution $\mu$ such that $\mu(BGP) \subseteq G$.
+### 1. Formal Symbolic Semantics (Graph Homomorphism & Relational Algebra)
+Let $\mathcal{I}$, $\mathcal{B}$, and $\mathcal{L}$ denote pairwise disjoint sets of IRIs, blank nodes, and literals. An **RDF Graph** is a finite set of triples $G \subseteq (\mathcal{I} \cup \mathcal{B}) \times \mathcal{I} \times (\mathcal{I} \cup \mathcal{B} \cup \mathcal{L})$. A **Basic Graph Pattern (BGP)** is a conjunction of triple patterns $P = \{t_1, \dots, t_k\}$ with variables $V \subseteq \mathcal{V}$.
 
-Extending BGPs with `FILTER`, `OPTIONAL` (left outer join), negation (`!bound`), and `COUNT`/`GROUP BY` yields a **closed-form, decidable relational algebra** with exact semantics. By contrast, an LLM performs **autoregressive probabilistic token reconstruction**—meaning it cannot reliably simulate set-theoretic joins, closed-world negation, or exact cardinality aggregation without an external symbolic executor.
+Evaluating $P$ over $G$ is **graph homomorphism matching**—computing the exact solution multiset of variable mappings $\mu : \text{vars}(P) \to \mathcal{I} \cup \mathcal{B} \cup \mathcal{L}$:
+
+$$\llbracket P \rrbracket_G = \left\{ \mu \;\middle|\; \text{dom}(\mu) = \text{vars}(P) \;\land\; \forall t \in P,\; \mu(t) \in G \right\}$$
+
+Full SPARQL 1.1 extends BGPs via closed-form, decidable relational algebra operators over solution mappings $\Omega$:
+- **Selection (`FILTER R`):** $\sigma_R(\Omega) = \{ \mu \in \Omega \mid \mu \models R \}$
+- **Left Outer Join (`OPTIONAL`):** $\Omega_1 \mathbin{\text{⟕}}_R \Omega_2 = (\Omega_1 \bowtie_R \Omega_2) \cup (\Omega_1 \setminus_R \Omega_2)$
+- **Negation (`FILTER NOT EXISTS` / `!bound`):** Antijoin $\Omega_1 \triangleright \Omega_2$
+- **Aggregation (`COUNT`, `GROUP BY`):** $\gamma_{G_{\text{keys}}, \text{agg}}(\Omega)$
+
+### 2. Autoregressive LLM Formulation & Context-Window Scaling
+By contrast, an LLM approximates answer generation via autoregressive conditional sampling over serialized text tokens:
+
+$$\hat{A} \sim \prod_{t=1}^{T} P_\theta\big(y_t \mid y_{<t},\; \text{Serialize}(G_{\text{sub}}),\; q_{\text{SPARQL}}\big)$$
+
+- **Context-Window & Latency Scaling:** At $\approx 28$ prompt tokens per triple, a `49k`-token context saturates at $\sim 1{,}730$ triples. Extrapolating to $10^6$ triples yields $\approx 2.8 \times 10^7$ tokens ($\approx 3.8\text{ h}$ just to ingest at $2{,}100\text{ tok/s}$), whereas Oxigraph evaluates $10^6$-triple queries in milliseconds–seconds.
+- **Algorithmic Logic of the 4 Evaluation Paths & Grounding Coverage:**
+  - **Path S (Symbolic):** $\hat{A}_S = \llbracket q \rrbracket_G$ via QLever / Oxigraph.
+  - **Path A (Direct LLM):** $\hat{A}_A = \text{LLM}(q)$ (parametric memory only, $G_{\text{sub}} = \emptyset$).
+  - **Path A+ (1-Hop Grounded LLM):** Extracts entity set $E_q = \text{IRIs}(q)$, fetches bounded 1-hop ego-graph $G_1(E_q) = \{(s,p,o) \in G \mid s \in E_q \lor o \in E_q\}$ ($\le 150$ out + $\le 150$ in per $e \in E_q$), and measures **grounding coverage**:
+    $$\text{cov}(q) = \frac{|A^* \cap V(G_1(E_q))|}{|A^*|}$$
+  - **Path B (SPARQL QA Tool Stand-In):** $\hat{A}_B = \llbracket \text{LLM}_{\text{repair}}(q) \rrbracket_G$.
+  - **Symbolic Predicate Pruning (`SP2Bench`):** $G_{\text{pruned}} = \{(s,p,o) \in G \mid p \in \text{Preds}(q)\}$, applied strictly when $\llbracket q \rrbracket_{G_{\text{pruned}}} = \llbracket q \rrbracket_G$.
+
+### 3. Evaluation Metrics & Non-Parametric Bootstrap
+For predicted QID set $\hat{A}$ and gold set $A^*$:
+$$P = \frac{|\hat{A} \cap A^*|}{|\hat{A}|}, \quad R = \frac{|\hat{A} \cap A^*|}{|A^*|}, \quad F_1 = \frac{2PR}{P+R}, \quad \text{EM} = \mathbb{I}[\hat{A} = A^*]$$
+Confidence intervals are computed via $B = 10{,}000$ bootstrap resamples (95% percentile CI).
 
 ---
 
@@ -184,8 +212,8 @@ sequenceDiagram
 ## ⚙️ Setup & Reproducibility
 
 ```bash
-git clone https://github.com/codehub001/Neurosymbolic-KGQA-SPARQL-vs-LLM-ParisSaclay.git
-cd Neurosymbolic-KGQA-SPARQL-vs-LLM-ParisSaclay
+git clone https://github.com/codehub001/Neurosymbolic-KGQA-GraphHomomorphism-SPARQL-vs-LLM.git
+cd Neurosymbolic-KGQA-GraphHomomorphism-SPARQL-vs-LLM
 
 python -m venv venv
 source venv/bin/activate   # Windows: venv\Scripts\activate
