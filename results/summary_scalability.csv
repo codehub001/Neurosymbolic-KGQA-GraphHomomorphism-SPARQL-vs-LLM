@@ -1,0 +1,17 @@
+n_queries,path,mean F1,median time (s)
+15,SPARQL engine,0.867,0.999
+15,Direct LLM,0.002,2.761
+15,Grounded LLM (1-hop),0.149,5.784
+15,SPARQL QA tool (stand-in),0.8,3.116
+30,SPARQL engine,0.933,0.999
+30,Direct LLM,0.001,2.894
+30,Grounded LLM (1-hop),0.195,5.727
+30,SPARQL QA tool (stand-in),0.9,2.738
+45,SPARQL engine,0.911,0.999
+45,Direct LLM,0.001,2.963
+45,Grounded LLM (1-hop),0.171,6.474
+45,SPARQL QA tool (stand-in),0.911,2.864
+60,SPARQL engine,0.933,0.998
+60,Direct LLM,0.001,2.939
+60,Grounded LLM (1-hop),0.206,6.156
+60,SPARQL QA tool (stand-in),0.933,2.943

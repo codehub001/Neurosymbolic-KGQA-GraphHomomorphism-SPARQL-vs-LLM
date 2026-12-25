@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neurosymbolic KGQA: SPARQL Execution vs. LLM Answering — Université Paris-Saclay</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #111827;
+      --border: #1e293b;
+      --accent: #a78bfa;
+      --accent2: #34d399;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 2rem; margin-bottom: 2rem; }
+    .badge {
+      display: inline-block;
+      background: rgba(167, 139, 250, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    h1 { font-size: 2.2rem; line-height: 1.2; margin-bottom: 0.75rem; }
+    .subtitle { color: var(--muted); font-size: 1.05rem; max-width: 840px; }
+    .actions { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .btn {
+      display: inline-block;
+      padding: 0.65rem 1.15rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--card);
+    }
+    .btn.primary { background: var(--accent); color: #1e1b4b; border-color: var(--accent); }
+    h2 { font-size: 1.45rem; margin: 2.2rem 0 1rem; color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .card h3 { font-size: 1.02rem; margin-bottom: 0.45rem; color: var(--accent2); }
+    .card p { color: var(--muted); font-size: 0.92rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.92rem; }
+    th, td { border: 1px solid var(--border); padding: 0.65rem 0.75rem; text-align: left; }
+    th { background: var(--card); color: var(--accent); }
+    .fig { background: #fff; border-radius: 12px; padding: 0.75rem; margin-top: 1rem; text-align: center; }
+    .fig img { max-width: 100%; height: auto; border-radius: 6px; }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img src="assets/paris_saclay_logo.svg" alt="Université Paris-Saclay" style="height:56px; margin-bottom:1rem; background:#fff; padding:6px 12px; border-radius:8px;" />
+      <br />
+      <span class="badge">Université Paris-Saclay · M2 Symbolic to Neurosymbolic AI · Supervised by Prof. Yue Ma</span>
+      <h1>KGQA Benchmark: SPARQL Execution vs. LLM-Based Answering</h1>
+      <p class="subtitle">
+        An empirical and theoretical comparison of deterministic SPARQL graph homomorphism matching (QLever / Oxigraph)
+        against Direct, 1-Hop Grounded, and Graph-Serialized LLM answering (Claude Haiku &amp; Qwen 3.5-4B).
+      </p>
+      <div class="actions">
+        <a class="btn primary" href="papers/KGQA_Research_Report.pdf" target="_blank">Read Full Research Report (PDF)</a>
+        <a class="btn" href="papers/Project_Description.pdf" target="_blank">Project Brief (PDF)</a>
+      </div>
+    </header>
+
+    <h2>Key Findings</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Symbolic Execution Wins</h3>
+        <p>QLever SPARQL execution achieves <strong>0.933 F1</strong> at <strong>1.00 s</strong> median latency across 60 medical Wikidata queries.</p>
+      </div>
+      <div class="card">
+        <h3>Direct LLM Collapse</h3>
+        <p>Without KG access, Direct LLM answering scores <strong>0.001 F1</strong>; 1-hop grounding reaches 0.60 on simple queries but drops to <strong>0.01</strong> on multi-hop/aggregation.</p>
+      </div>
+      <div class="card">
+        <h3>Symbolic Pruning Helps</h3>
+        <p>On SP2Bench, predicate-based symbolic pruning lifts local LLM F1 from <strong>0.37 to 0.51</strong>, though Oxigraph remains <strong>2,526×</strong> faster.</p>
+      </div>
+      <div class="card">
+        <h3>Failure Mode Taxonomy</h3>
+        <p>Isolates grounding coverage gaps (2-hop misses) vs. fundamental symbolic computation failures (<code>COUNT</code>/<code>GROUP BY</code>).</p>
+      </div>
+    </div>
+
+    <h2>Empirical Results (Wikidata, N = 60)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Exact Match</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>F1 (95% CI)</th>
+          <th>Median Time (s)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>S — SPARQL Engine (QLever)</strong></td><td>0.933</td><td>0.933</td><td>0.933</td><td><strong>0.933</strong> (0.867–0.983)</td><td><strong>1.00</strong></td></tr>
+        <tr><td>A — Direct LLM</td><td>0.000</td><td>0.006</td><td>0.000</td><td>0.001 (0.000–0.002)</td><td>2.94</td></tr>
+        <tr><td>A+ — Grounded LLM (1-Hop)</td><td>0.150</td><td>0.284</td><td>0.220</td><td>0.206 (0.116–0.305)</td><td>6.16</td></tr>
+        <tr><td>B — SPARQL QA Tool (Stand-In)</td><td>0.933</td><td>0.933</td><td>0.933</td><td><strong>0.933</strong> (0.867–0.983)</td><td>2.94</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Figures &amp; Whiteboard Origin</h2>
+    <div class="fig">
+      <img src="assets/figure_f1_and_time.png" alt="F1 by query complexity and latency" />
+    </div>
+    <div class="fig">
+      <img src="assets/figure_scalability.png" alt="Scalability across 15 to 60 queries" />
+    </div>
+
+    <footer>
+      <p><strong>Authors:</strong> Md Modassir Ali, Sonya Panariti, Dominique Anicia Lovanirina · Université Paris-Saclay · Supervised by <strong>Prof. Yue Ma</strong>.</p>
+    </footer>
+  </div>
+</body>
+</html>

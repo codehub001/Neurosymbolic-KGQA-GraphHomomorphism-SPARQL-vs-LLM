@@ -1,0 +1,4 @@
+type,SPARQL engine,Direct LLM,Grounded LLM (1-hop),SPARQL QA tool (stand-in)
+simple,1.0,0.0,0.599,1.0
+medium,0.8,0.002,0.007,0.85
+complex,1.0,0.0,0.011,0.95
