@@ -168,6 +168,7 @@ sequenceDiagram
 │   └── kgqa_benchmark_v4.ipynb # Reproducible Wikidata QLever + Claude Haiku benchmark
 ├── results/
 │   ├── query_set.json          # 60 stratified medical SPARQL queries (P2175, P780, P31/P279)
+│   ├── query_set_partial.json  # Intermediate stratified candidate query pool (Wikidata/QLever)
 │   ├── results.csv             # Raw execution logs
 │   ├── results_scored.csv      # Per-query EM, P, R, F1 scores
 │   ├── summary_overall.csv     # Overall N=60 metrics + 95% bootstrap CIs
@@ -201,3 +202,16 @@ jupyter notebook notebooks/kgqa_benchmark_v4.ipynb
 1. **Neurosymbolic `NL → SPARQL` Compilation:** Let the LLM synthesize candidate SPARQL queries while delegating execution, joins, and aggregation strictly to the deterministic SPARQL engine.
 2. **Multi-Hop Retrieval & Hybrid Fallback:** Execute symbolically when parseable; fall back to 2-hop retrieval-augmented grounding only when queries fail or return empty mirrors.
 3. **Broader Benchmarks:** Extend evaluation to **LC-QuAD** and **QALD** with larger reasoning models and cold-cache timing.
+
+---
+
+## 📚 Datasets, Endpoints & References
+
+### Dataset Provenance
+- **Wikidata Medical Subset (Live via University of Freiburg QLever Endpoint):** 60 stratified queries (`20 simple / 20 medium / 20 complex`) generated from `(disease, symptom)` seeds over properties `P2175` (*medical condition treated*), `P780` (*symptoms and signs*), `P31`/`P279`, and class `Q12140` (*medication*). Gold answers and 1-hop neighborhoods (`≤150` outgoing + `≤150` incoming triples per entity) are stored in [`results/query_set.json`](results/query_set.json), [`results/query_set_partial.json`](results/query_set_partial.json), [`results/results.csv`](results/results.csv), and [`results/results_scored.csv`](results/results_scored.csv).
+- **SP2Bench Synthetic RDF Benchmark (DBLP-like Graphs):** Generated using the official C++ SP2Bench generator (`-O2`) across controlled scales (`10³` to `10⁶` triples), running all 17 official queries (`Q1–Q12c`), 2 baselines (`BL1`, `BL2`), and 8 adversarial stress queries (`S1–S8`) on **Oxigraph SPARQL 1.1** vs. **`qwen3.5:4b`** (`451`, `691`, and `1,285` triples fitting the `49k`-token context at `≈28` tokens/triple).
+
+### References
+1. **SP2Bench RDF Benchmark and Generator** — DBLP-like synthetic RDF benchmark and query suite `Q1–Q12c`.
+2. **Wikidata Knowledge Graph** — Entities, QIDs, and properties including `P2175`, `P780`, `P31`, `P279`, and class `Q12140` (https://www.wikidata.org/).
+3. **QLever SPARQL Endpoint, University of Freiburg** — Public Wikidata SPARQL 1.1 endpoint (https://qlever.cs.uni-freiburg.de/api/wikidata).
